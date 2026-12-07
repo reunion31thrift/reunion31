@@ -143,7 +143,7 @@ function card(l, i) {
   const styles = l.styles || [];
   return `<article class="lot${ph.length ? " has-photo" : ""}" data-i="${i}" data-cat="${esc(l.category)}" data-brand="${esc(l.title)}" data-search="${esc([l.title, l.brand_note, cat?.name, ...styles, l.description].join(" ").toLowerCase())}">
   <button class="lot-open" type="button" aria-label="View ${esc(l.title)} ${esc(cat?.name || "")}">
-    ${ph.length ? `<div class="lot-photo">${img(ph[0], `${l.title} ${cat?.name || ""} from ReUnion 31 stock`)}${ph.length > 1 || hasVid ? `<span class="badge">${ph.length > 1 ? `${ph.length} photos` : ""}${ph.length > 1 && hasVid ? " · " : ""}${hasVid ? (nVid > 1 ? `${nVid} videos` : "Video") : ""}</span>` : ""}</div>` : hasVid ? `<div class="lot-photo lot-novid"><span class="badge">Video</span></div>` : ""}
+    ${ph.length ? `<div class="lot-photo">${img(ph[0], `${l.title} ${cat?.name || ""} from ReUnion 31 stock`)}<span class="badge">Check the items here →</span></div>` : hasVid ? `<div class="lot-photo lot-novid"><span class="badge">Check the items here →</span></div>` : ""}
     <div class="lot-body">
       <p class="lot-cat">${esc(cat?.name || "")}</p>
       <h3>${esc(l.title)}</h3>
@@ -162,7 +162,7 @@ const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div clas
   <button class="dlg-close" type="button" aria-label="Close">×</button>
   <div class="dlg-media"></div>
   <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-note dlg-note"></p><div class="dlg-desc"></div><h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul>
-  <div class="cta-row"><a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a><a class="btn btn-line dlg-wa" target="_blank" rel="noopener" hidden>WhatsApp</a></div></div>
+  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener">${WA_ICON} WhatsApp for a quote</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
 </div></dialog>`;
 
 // ---------- pages ----------

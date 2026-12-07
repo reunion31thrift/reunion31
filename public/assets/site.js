@@ -30,9 +30,9 @@
       if (l.embed) media.push(l.embed);
       $(".dlg-media", dlg).innerHTML = media.join("");
       const msg = `Hi ReUnion 31, I'd like a quote for ${l.title} – ${l.cat}.`;
-      $(".dlg-quote", dlg).href = `/contact.html?listing=${encodeURIComponent(l.title + " – " + l.cat)}`;
+      const dq = $(".dlg-quote", dlg); if (dq) dq.href = `/contact.html?listing=${encodeURIComponent(l.title + " – " + l.cat)}`;
       const wa = $(".dlg-wa", dlg);
-      if (Q.wa) { wa.hidden = false; wa.textContent = "WhatsApp for a quote"; wa.href = `https://wa.me/${Q.wa}?text=${encodeURIComponent(msg)}`; }
+      if (wa && Q.wa) { wa.href = `https://wa.me/${Q.wa}?text=${encodeURIComponent(msg)}`; }
       dlg.showModal();
       $(".dlg-close", dlg).focus();
     };

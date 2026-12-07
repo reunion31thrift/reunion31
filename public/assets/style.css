@@ -346,3 +346,7 @@ section.tight{padding-top:0}
 .stat-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .wa-ico{width:18px;height:18px;flex-shrink:0}
 .dlg-wa{background:#25D366!important;color:#fff!important;border:0!important}
+.badge{background:#7A1E2C;color:#FAF6F0;font-family:var(--display);font-weight:700;font-size:13px;padding:7px 12px;letter-spacing:.01em;box-shadow:0 4px 12px rgba(42,20,24,.25)}
+.lot-open:hover .badge{background:#5E1521}
+.dlg-wa{display:inline-flex;gap:8px}
+@media (max-width:560px){ .badge{font-size:11px;padding:5px 9px;right:6px;bottom:6px} }
