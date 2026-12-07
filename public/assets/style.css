@@ -350,3 +350,5 @@ section.tight{padding-top:0}
 .lot-open:hover .badge{background:#5E1521}
 .dlg-wa{display:inline-flex;gap:8px}
 @media (max-width:560px){ .badge{font-size:11px;padding:5px 9px;right:6px;bottom:6px} }
+.home-cat-head{padding:clamp(48px,7vw,88px) 0 24px}
+.home-cat-head .lede{margin-top:16px}

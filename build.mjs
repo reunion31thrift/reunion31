@@ -168,43 +168,53 @@ const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div clas
 // ---------- pages ----------
 const pages = {};
 
+// shared catalogue (home page and catalogue page)
+const CAT_USED = CATS.filter(c => LISTINGS.some(l => l.category === c._slug));
+const CAT_BRANDS = [...new Set(LISTINGS.map(l => l.title))].sort((a, b) => a.localeCompare(b));
+function catalogueBlock() {
+  const sections = CAT_USED.map(c => {
+    const ls = LISTINGS.filter(l => l.category === c._slug);
+    return `<section class="cat-sec" id="${esc(c._slug)}" data-cat="${esc(c._slug)}">
+  <div class="cat-sec-head"><div><h2>${esc(c.name)}</h2>${c.description ? `<p>${esc(c.description)}</p>` : ""}</div><span class="count">${ls.length} brand${ls.length === 1 ? "" : "s"}</span></div>
+  <div class="lots">${ls.map(l => card(l, LISTINGS.indexOf(l))).join("")}</div>
+</section>`;
+  }).join("");
+  return `<div class="filters-wrap"><div class="wrap filters" role="search">
+  <label class="search"><span class="sr">Search</span><input id="q" type="search" placeholder="Search brands, styles…" autocomplete="off"></label>
+  <label class="select"><span class="sr">Brand</span><select id="brand"><option value="">All brands</option>${CAT_BRANDS.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
+  <label class="check"><input id="photos-only" type="checkbox"> With photos</label>
+  <div class="chips" role="group" aria-label="Category"><button type="button" class="chip" data-cat="" aria-pressed="true">All</button>${CAT_USED.map(c => `<button type="button" class="chip" data-cat="${esc(c._slug)}" aria-pressed="false">${esc(c.name)}</button>`).join("")}</div>
+</div></div>
+<section class="catalogue"><div class="wrap">
+  <p id="result-count" class="result-count" aria-live="polite"></p>
+  ${sections}
+  <p class="empty" hidden>Nothing matches. <button type="button" class="link reset">Clear filters</button></p>
+</div></section>`;
+}
+
 // HOME
 {
-  const featured = LISTINGS.filter(l => l.featured && photosOf(l).length).slice(0, 6);
-  const feat = featured.length ? featured : LISTINGS.filter(l => photosOf(l).length).slice(0, 6);
   const heroMedia = HOME.hero_video
     ? `<video class="hero-media" autoplay muted loop playsinline${HOME.hero_image ? ` poster="${esc(HOME.hero_image)}"` : ""}><source src="${esc(HOME.hero_video)}"></video>`
     : img(HOME.hero_image, "ReUnion 31 stock", "hero-media", true);
-  const catTiles = CATS.map(c => {
-    const n = LISTINGS.filter(l => l.category === c._slug).length;
-    if (!n) return "";
-    const cover = c.cover || LISTINGS.filter(l => l.category === c._slug).map(l => photosOf(l)[0]).find(Boolean);
-    return `<a class="cat-tile${cover ? "" : " no-photo"}" href="/catalogue.html?cat=${esc(c._slug)}">${cover ? img(cover, c.name) : ""}<span class="cat-tile-label"><b>${esc(c.name)}</b><small>${n} brand${n === 1 ? "" : "s"}</small></span></a>`;
-  }).join("");
   pages["index.html"] = layout("index.html", "Home", HOME.hero_text, `
 <section class="hero"><div class="wrap hero-grid">
   <div>
     <p class="eyebrow">Wholesale · ${esc(S.ships_from)} → ${esc(S.ships_to)}</p>
     <h1>${esc(HOME.hero_heading)}</h1>
     <p class="lede">${esc(HOME.hero_text)}</p>
-    <div class="cta-row">${waLink() ? `<a class="btn btn-kraft" href="${esc(waLink("Hi ReUnion 31, I'd like a wholesale quote."))}" target="_blank" rel="noopener">${WA_ICON} Get a quote on WhatsApp</a>` : `<a class="btn btn-kraft" href="/contact.html">Request a quote</a>`}<a class="btn btn-line" href="/catalogue.html">Browse the catalogue</a></div>
+    <div class="cta-row">${waLink() ? `<a class="btn btn-kraft" href="${esc(waLink("Hi ReUnion 31, I'd like a wholesale quote."))}" target="_blank" rel="noopener">${WA_ICON} Get a quote on WhatsApp</a>` : `<a class="btn btn-kraft" href="/contact.html">Request a quote</a>`}<a class="btn btn-line" href="#catalogue">Browse the catalogue</a></div>
   </div>
   <div class="hero-photo-wrap"><div class="photo hero-photo">${heroMedia}</div>
     ${tag([["Min. order", S.min_order], ["Dispatch", S.dispatch_time], ["Ships from", S.ships_from], ["Ships to", S.ships_to]])}
   </div>
 </div></section>
 ${(HOME.stats || []).length ? `<section class="stats" aria-label="Our track record"><div class="wrap"><div class="stat-grid">${HOME.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>${HOME.stats_note ? `<small>${esc(HOME.stats_note)}</small>` : ""}</div></section>` : ""}
-<section class="band"><div class="wrap">
-  <div class="sec-head"><h2>Shop by category</h2><a class="link" href="/catalogue.html">Full catalogue →</a></div>
-  <div class="cat-tiles">${catTiles}</div>
-</div></section>
-${feat.length ? `<section><div class="wrap">
-  <div class="sec-head"><h2>In stock now</h2><a class="link" href="/catalogue.html">See all ${LISTINGS.length} listings →</a></div>
-  <div class="lots">${feat.map((l) => card(l, LISTINGS.indexOf(l))).join("")}</div>
-</div></section>` : ""}
+<div id="catalogue" class="home-cat-head"><div class="wrap"><p class="eyebrow">Catalogue</p><h2>What we have in stock</h2><p class="lede">Tap any listing to see the photos and videos, then WhatsApp us for a quote.</p></div></div>
+${catalogueBlock()}
 <section class="band"><div class="wrap">
   <h2>${brandCount}+ brands we carry</h2>
-  <ul class="brand-wall">${BRANDS.map(b => `<li><a href="/catalogue.html?brand=${encodeURIComponent(b)}">${esc(b)}</a></li>`).join("")}</ul>
+  <ul class="brand-wall">${BRANDS.map(b => `<li><a href="/?brand=${encodeURIComponent(b)}#catalogue">${esc(b)}</a></li>`).join("")}</ul>
   ${(HOME.features || []).length ? `<div class="facts">${HOME.features.map(f => `<div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div>` : ""}
 </div></section>
 ${ctaBand()}
@@ -212,32 +222,11 @@ ${dialog}${dataScript(LISTINGS)}`);
 }
 
 // CATALOGUE
-{
-  const usedCats = CATS.filter(c => LISTINGS.some(l => l.category === c._slug));
-  const brands = [...new Set(LISTINGS.map(l => l.title))].sort((a, b) => a.localeCompare(b));
-  const sections = usedCats.map(c => {
-    const ls = LISTINGS.filter(l => l.category === c._slug);
-    return `<section class="cat-sec" id="${esc(c._slug)}" data-cat="${esc(c._slug)}">
-  <div class="cat-sec-head"><div><h2>${esc(c.name)}</h2>${c.description ? `<p>${esc(c.description)}</p>` : ""}</div><span class="count">${ls.length} brand${ls.length === 1 ? "" : "s"}</span></div>
-  <div class="lots">${ls.map(l => card(l, LISTINGS.indexOf(l))).join("")}</div>
-</section>`;
-  }).join("");
-  pages["catalogue.html"] = layout("catalogue.html", "Catalogue", `Wholesale catalogue: ${usedCats.length} categories and ${brands.length} brands of branded secondhand clothing. Minimum order ${S.min_order}.`, `
-${pageHead("Catalogue", "What we have in stock", "Stock changes daily. Prices depend on brand mix, grade and quantity, so request a quote for current availability.")}
-<div class="filters-wrap"><div class="wrap filters" role="search">
-  <label class="search"><span class="sr">Search</span><input id="q" type="search" placeholder="Search brands, styles…" autocomplete="off"></label>
-  <label class="select"><span class="sr">Brand</span><select id="brand"><option value="">All brands</option>${brands.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
-  <label class="check"><input id="photos-only" type="checkbox"> With photos</label>
-  <div class="chips" role="group" aria-label="Category"><button type="button" class="chip" data-cat="" aria-pressed="true">All</button>${usedCats.map(c => `<button type="button" class="chip" data-cat="${esc(c._slug)}" aria-pressed="false">${esc(c.name)}</button>`).join("")}</div>
-</div></div>
-<section class="catalogue"><div class="wrap">
-  <p id="result-count" class="result-count" aria-live="polite"></p>
-  ${sections}
-  <p class="empty" hidden>Nothing matches. <button type="button" class="link reset">Clear filters</button></p>
-</div></section>
+pages["catalogue.html"] = layout("catalogue.html", "Catalogue", `Wholesale catalogue: ${CAT_USED.length} categories and ${CAT_BRANDS.length} brands of branded secondhand clothing. Minimum order ${S.min_order}.`, `
+${pageHead("Catalogue", "What we have in stock", "Stock changes daily. Prices depend on brand mix, grade and quantity, so message us for current availability.")}
+${catalogueBlock()}
 ${ctaBand()}
 ${dialog}${dataScript(LISTINGS)}`);
-}
 
 // ABOUT
 pages["about.html"] = layout("about.html", "About", ABOUT.intro, `
