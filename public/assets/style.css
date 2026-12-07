@@ -352,3 +352,13 @@ section.tight{padding-top:0}
 @media (max-width:560px){ .badge{font-size:11px;padding:5px 9px;right:6px;bottom:6px} }
 .home-cat-head{padding:clamp(48px,7vw,88px) 0 24px}
 .home-cat-head .lede{margin-top:16px}
+/* card with Order now button */
+.lot{flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .15s ease,box-shadow .15s ease}
+.lot:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(42,20,24,.12);border-color:#D8C3B4}
+.lot-open,.lot-open:hover{border:0;border-radius:0;box-shadow:none;transform:none;flex:1}
+.lot-order{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 18px 18px;min-height:46px;border-radius:999px;background:#25D366;color:#fff;font-weight:700;font-size:16px;text-decoration:none;transition:background .15s ease}
+.lot-order:hover{background:#1DA851}
+.lot-order:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.lot-order .wa-ico{width:18px;height:18px}
+.lots{align-items:stretch}
+@media (max-width:560px){ .lot-order{margin:0 10px 12px;min-height:40px;font-size:14px;gap:6px} .lot-order .wa-ico{width:15px;height:15px} }

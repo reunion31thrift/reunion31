@@ -151,6 +151,7 @@ function card(l, i) {
       ${styles.length ? `<ul class="styles">${styles.slice(0, 4).map(s => `<li>${esc(s)}</li>`).join("")}${styles.length > 4 ? `<li class="more">+${styles.length - 4} more styles</li>` : ""}</ul>` : ""}
     </div>
   </button>
+  ${waDigits ? `<a class="lot-order" href="${esc(waLink(`Hi ReUnion 31, I'd like to order: ${l.title} – ${cat?.name || ""}. (from your website)`))}" target="_blank" rel="noopener" aria-label="Order ${esc(l.title)} ${esc(cat?.name || "")} on WhatsApp">${WA_ICON} Order now</a>` : ""}
 </article>`;
 }
 const listingData = (list) => list.map(l => ({
