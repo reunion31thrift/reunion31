@@ -362,3 +362,14 @@ section.tight{padding-top:0}
 .lot-order .wa-ico{width:18px;height:18px}
 .lots{align-items:stretch}
 @media (max-width:560px){ .lot-order{margin:0 10px 12px;min-height:40px;font-size:14px;gap:6px} .lot-order .wa-ico{width:15px;height:15px} }
+/* prices + price list */
+.lot-price{font-size:15px;color:var(--ink);margin-top:2px}
+.lot-price b{color:#7A1E2C;font-size:18px;font-weight:800}
+.dlg-price{margin-top:10px;font-size:16px}
+.pl-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:var(--navy);color:var(--cream);border-radius:var(--r);padding:20px 24px;margin-bottom:20px}
+.pl-banner b{display:block;font-size:20px;font-stretch:110%}
+.pl-banner span{color:#C9CFDC;font-size:16px}
+.pl-btn{background:#25D366;color:#fff}
+.pl-btn:hover{background:#1DA851}
+.lot-dialog .cta-row .btn-line{border-color:var(--navy);color:var(--navy)}
+@media (max-width:560px){ .lot-price{font-size:13px} .lot-price b{font-size:15px} .pl-banner{padding:16px} .pl-banner b{font-size:17px} .pl-btn{width:100%} }

@@ -58,6 +58,7 @@ const BRANDS = [...new Set(LISTINGS.flatMap(l => String(l.title).split(/\s*\/\s*
 const brandCount = BRANDS.length;
 
 const WA_ICON = `<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.8A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.5-5.7-1.6l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5-.3-.2-.6-.3Z"/></svg>`;
+const PRICE_LIST_WA = waLink("Hi ReUnion 31, please send me your wholesale price list. (from your website)");
 // ---------- layout ----------
 const NAV = [["index.html", "Home"], ["catalogue.html", "Catalogue"], ["about.html", "About"], ["how-to-order.html", "How to order"], ["contact.html", "Contact"]];
 function layout(file, title, desc, body, extraHead = "") {
@@ -148,6 +149,7 @@ function card(l, i) {
     <div class="lot-body">
       <p class="lot-cat">${esc(cat?.name || "")}</p>
       <h3>${esc(l.title)}</h3>
+      ${l.price_from ? `<p class="lot-price">From <b>£${esc(l.price_from)}</b>/pc</p>` : ""}
       ${l.brand_note ? `<p class="lot-note">${esc(l.brand_note)}</p>` : ""}
       ${styles.length ? `<ul class="styles">${styles.slice(0, 4).map(s => `<li>${esc(s)}</li>`).join("")}${styles.length > 4 ? `<li class="more">+${styles.length - 4} more styles</li>` : ""}</ul>` : ""}
     </div>
@@ -157,14 +159,14 @@ function card(l, i) {
 }
 const listingData = (list) => list.map(l => ({
   title: l.title, cat: catBySlug[l.category]?.name || "", note: l.brand_note || "", styles: l.styles || [],
-  desc: l.description || "", photos: photosOf(l), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
+  price: l.price_from || "", desc: l.description || "", photos: photosOf(l), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
 }));
 const dataScript = (list) => `<script>window.LISTINGS=${JSON.stringify(listingData(list)).replace(/</g, "\\u003c")};window.QUOTE=${JSON.stringify({ wa: waDigits, email: S.email })};</script>`;
 const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div class="dlg-inner">
   <button class="dlg-close" type="button" aria-label="Close">×</button>
   <div class="dlg-media"></div>
-  <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-note dlg-note"></p><div class="dlg-desc"></div><h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul>
-  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
+  <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-price dlg-price"></p><p class="lot-note dlg-note"></p><div class="dlg-desc"></div><h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul>
+  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a><a class="btn btn-line" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="pop-up">Get full price list</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
 </div></dialog>`;
 
 // ---------- pages ----------
@@ -181,7 +183,8 @@ function catalogueBlock() {
   <div class="lots">${ls.map(l => card(l, LISTINGS.indexOf(l))).join("")}</div>
 </section>`;
   }).join("");
-  return `<div class="filters-wrap"><div class="wrap filters" role="search">
+  const banner = waDigits ? `<div class="wrap"><div class="pl-banner"><div><b>Want every price?</b><span>Get our full wholesale price list (PDF) on WhatsApp in a minute.</span></div><a class="btn pl-btn" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="catalogue banner">${WA_ICON} Get the price list</a></div></div>` : "";
+  return `${banner}<div class="filters-wrap"><div class="wrap filters" role="search">
   <label class="search"><span class="sr">Search</span><input id="q" type="search" placeholder="Search brands, styles…" autocomplete="off"></label>
   <label class="select"><span class="sr">Brand</span><select id="brand"><option value="">All brands</option>${CAT_BRANDS.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
   <label class="check"><input id="photos-only" type="checkbox"> With photos</label>

@@ -16,5 +16,6 @@
   "video_url": "",
   "featured": false,
   "in_stock": true,
-  "sort": 99
+  "sort": 99,
+  "price_from": 5
 }

@@ -21,6 +21,7 @@
       $(".dlg-cat", dlg).textContent = l.cat;
       $("#dlg-title", dlg).textContent = l.title;
       $(".dlg-note", dlg).textContent = l.note;
+      const pr = $(".dlg-price", dlg); if (pr) { pr.innerHTML = l.price ? `From <b>£${esc(l.price)}</b>/pc · exclusive of shipping` : ""; pr.hidden = !l.price; }
       $(".dlg-desc", dlg).innerHTML = l.desc ? l.desc.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("") : "";
       $(".dlg-styles", dlg).innerHTML = l.styles.map(s => `<li>${esc(s)}</li>`).join("");
       $(".dlg-sub", dlg).hidden = !l.styles.length;

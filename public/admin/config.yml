@@ -83,6 +83,7 @@ collections:
         required: false
         hint: One style per line, e.g. Quarter Zip Sweaters
         field: { label: Style, name: style, widget: string }
+      - { label: Price from (£ per piece), name: price_from, widget: number, value_type: float, required: false, hint: "Lowest price per piece. Shown on the card as From £X/pc. Leave empty to hide." }
       - { label: Brand note (optional), name: brand_note, widget: string, required: false, hint: "Small text under the brand, e.g. the labels inside a mixed bundle" }
       - { label: Description (optional), name: description, widget: text, required: false }
       - { label: Feature on home page, name: featured, widget: boolean, default: false, required: false }

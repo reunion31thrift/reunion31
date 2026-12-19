@@ -26,5 +26,6 @@
   "featured": true,
   "in_stock": true,
   "sort": 90,
-  "videos": []
+  "videos": [],
+  "price_from": 24
 }
