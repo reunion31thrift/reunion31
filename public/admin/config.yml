@@ -129,6 +129,7 @@ collections:
           - { label: Ships to, name: ships_to, widget: string }
           - { label: Dispatch time, name: dispatch_time, widget: string, required: false }
           - { label: Footer note, name: footer_note, widget: string, required: false }
+          - { label: Umami website ID (click tracking), name: umami_id, widget: string, required: false, hint: "From cloud.umami.is → Settings → Websites. Leave empty to switch tracking off." }
       - name: home
         label: Home page
         file: content/home.json

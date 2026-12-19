@@ -83,6 +83,7 @@ ${canonical}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
+${S.umami_id ? `<script defer src="https://cloud.umami.is/script.js" data-website-id="${esc(S.umami_id)}" data-domains="${esc(String(S.site_url || "").replace(/^https?:\/\//, "").replace(/\/.*$/, ""))}"></script>` : ""}
 ${extraHead}
 </head>
 <body>
@@ -151,7 +152,7 @@ function card(l, i) {
       ${styles.length ? `<ul class="styles">${styles.slice(0, 4).map(s => `<li>${esc(s)}</li>`).join("")}${styles.length > 4 ? `<li class="more">+${styles.length - 4} more styles</li>` : ""}</ul>` : ""}
     </div>
   </button>
-  ${waDigits ? `<a class="lot-order" href="${esc(waLink(`Hi ReUnion 31, I'd like to order: ${l.title} – ${cat?.name || ""}. (from your website)`))}" target="_blank" rel="noopener" aria-label="Order ${esc(l.title)} ${esc(cat?.name || "")} on WhatsApp">${WA_ICON} Order now</a>` : ""}
+  ${waDigits ? `<a class="lot-order" href="${esc(waLink(`Hi ReUnion 31, I'd like to order: ${l.title} – ${cat?.name || ""}. (from your website)`))}" target="_blank" rel="noopener" data-umami-event="Order now" data-umami-event-listing="${esc(`${l.title} – ${cat?.name || ""}`)}" aria-label="Order ${esc(l.title)} ${esc(cat?.name || "")} on WhatsApp">${WA_ICON} Order now</a>` : ""}
 </article>`;
 }
 const listingData = (list) => list.map(l => ({
@@ -163,7 +164,7 @@ const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div clas
   <button class="dlg-close" type="button" aria-label="Close">×</button>
   <div class="dlg-media"></div>
   <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-note dlg-note"></p><div class="dlg-desc"></div><h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul>
-  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener">${WA_ICON} WhatsApp for a quote</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
+  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
 </div></dialog>`;
 
 // ---------- pages ----------

@@ -32,7 +32,7 @@
       const msg = `Hi ReUnion 31, I'd like a quote for ${l.title} – ${l.cat}.`;
       const dq = $(".dlg-quote", dlg); if (dq) dq.href = `/contact.html?listing=${encodeURIComponent(l.title + " – " + l.cat)}`;
       const wa = $(".dlg-wa", dlg);
-      if (wa && Q.wa) { wa.href = `https://wa.me/${Q.wa}?text=${encodeURIComponent(msg)}`; }
+      if (wa && Q.wa) { wa.href = `https://wa.me/${Q.wa}?text=${encodeURIComponent(msg)}`; wa.setAttribute("data-umami-event-listing", `${l.title} – ${l.cat}`); }
       dlg.showModal();
       $(".dlg-close", dlg).focus();
     };
