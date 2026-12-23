@@ -50,7 +50,20 @@ function embed(url) {
   return `<a class="btn btn-line" href="${esc(url)}" target="_blank" rel="noopener">Watch the video</a>`;
 }
 const videoTag = (src, poster) => `<video class="vid" controls playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ""}><source src="${esc(src)}"></video>`;
-const img = (src, alt, cls = "", eager = false) => src ? `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : "";
+// small WebP copies made by scripts/make-thumbs.py (public/images/thumbs/...-480.webp, -960.webp)
+const thumb = (src, w) => {
+  if (!/^\/images\/uploads\//.test(src || "")) return "";
+  const t = src.replace(/^\/images\/uploads\//, "/images/thumbs/").replace(/\.[a-z0-9]+$/i, `-${w}.webp`);
+  return fs.existsSync(path.join(ROOT, "public", t)) ? t : "";
+};
+const big = (src) => thumb(src, 960) || src;
+// size = [width, height] hint; sizes = the srcset sizes attribute
+const img = (src, alt, cls = "", eager = false, size = null, sizes = "") => {
+  if (!src) return "";
+  const t4 = thumb(src, 480), t9 = thumb(src, 960);
+  const srcAttr = t4 && t9 ? `src="${esc(t9)}" srcset="${esc(t4)} 480w, ${esc(t9)} 960w" sizes="${esc(sizes || "(max-width: 600px) 50vw, 400px")}"` : `src="${esc(src)}"`;
+  return `<img${cls ? ` class="${cls}"` : ""} ${srcAttr} alt="${esc(alt)}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+};
 
 // brands shown on the home page wall: from in-stock listings, excluding generic groups
 const GENERIC = /^(mixed brands|accessories|y2k \/ unbranded|hawaiian shirts)$/i;
@@ -63,7 +76,8 @@ const PRICE_LIST_WA = waLink("Hi ReUnion 31, please send me your wholesale price
 const NAV = [["index.html", "Home"], ["catalogue.html", "Catalogue"], ["about.html", "About"], ["how-to-order.html", "How to order"], ["contact.html", "Contact"]];
 function layout(file, title, desc, body, extraHead = "") {
   const full = file === "index.html" ? `${S.business_name} | ${S.tagline}` : `${title} | ${S.business_name}`;
-  const canonical = S.site_url ? `<link rel="canonical" href="${esc(S.site_url.replace(/\/$/, "") + "/" + (file === "index.html" ? "" : file))}">` : "";
+  const noindex = /^(404|thanks)/.test(file);
+  const canonical = noindex ? `<meta name="robots" content="noindex">` : S.site_url ? `<link rel="canonical" href="${esc(S.site_url.replace(/\/$/, "") + "/" + (file === "index.html" ? "" : file))}">` : "";
   const ogImg = HOME.hero_image && S.site_url ? `<meta property="og:image" content="${esc(S.site_url.replace(/\/$/, "") + HOME.hero_image)}">` : "";
   const wa = waLink("Hi ReUnion 31, I'd like a wholesale quote.");
   return `<!doctype html>
@@ -82,7 +96,7 @@ ${canonical}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 ${S.umami_id ? `<script defer src="https://cloud.umami.is/script.js" data-website-id="${esc(S.umami_id)}" data-domains="${esc(String(S.site_url || "").replace(/^https?:\/\//, "").replace(/\/.*$/, ""))}"></script>` : ""}
 ${extraHead}
@@ -91,11 +105,11 @@ ${extraHead}
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="logo" href="/">${img("/images/logo.jpg", "", "logo-img", true)}<span>${esc(S.business_name)}</span></a>
+    <a class="logo" href="/">${img("/images/logo.jpg", "", "logo-img", true, [46, 46])}<span>${esc(S.business_name)}</span></a>
     <nav class="main-nav" aria-label="Main">
       ${NAV.slice(1).map(([h, l]) => `<a href="/${h}"${h === file ? ' aria-current="page"' : ""}>${l}</a>`).join("")}
     </nav>
-    <a class="btn btn-kraft btn-sm head-cta" href="${esc(wa || "/contact.html")}"${wa ? ' target="_blank" rel="noopener"' : ""}>${wa ? WA_ICON + " " : ""}Get a quote</a>
+    ${file === "contact.html" ? `<a class="btn btn-kraft btn-sm head-cta" href="#quote-form">Get a quote</a>` : `<a class="btn btn-kraft btn-sm head-cta" href="${esc(wa || "/contact.html")}"${wa ? ' target="_blank" rel="noopener"' : ""}>${wa ? WA_ICON + " " : ""}Get a quote</a>`}
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu"><span></span><span></span></button>
   </div>
   <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile" hidden>
@@ -108,7 +122,7 @@ ${body}
 <footer class="site-footer">
   <div class="wrap foot">
     <div>
-      <a class="logo" href="/">${img("/images/logo.jpg", "", "logo-img")}<span>${esc(S.business_name)}</span></a>
+      <a class="logo" href="/">${img("/images/logo.jpg", "", "logo-img", false, [46, 46])}<span>${esc(S.business_name)}</span></a>
       <p>${esc(S.tagline)}</p>
     </div>
     <div class="foot-links">
@@ -123,7 +137,7 @@ ${body}
   </div>
   <div class="wrap foot-base"><span>${esc(S.business_name)}, ${esc(S.ships_from)}</span><span>${esc(S.footer_note)}</span></div>
 </footer>
-${wa ? `<a class="float-wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.8A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.5-5.7-1.6l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5-.3-.2-.6-.3Z"/></svg></a>` : ""}
+${wa ? `<a class="float-wa" data-umami-event="Floating WhatsApp" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.8A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.5-5.7-1.6l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5-.3-.2-.6-.3Z"/></svg></a>` : ""}
 <script src="/assets/site.js" defer></script>
 </body>
 </html>`;
@@ -145,7 +159,7 @@ function card(l, i) {
   const styles = l.styles || [];
   return `<article class="lot${ph.length ? " has-photo" : ""}" data-i="${i}" data-cat="${esc(l.category)}" data-brand="${esc(l.title)}" data-search="${esc([l.title, l.brand_note, cat?.name, ...styles, l.description].join(" ").toLowerCase())}">
   <button class="lot-open" type="button" aria-label="View ${esc(l.title)} ${esc(cat?.name || "")}">
-    ${ph.length ? `<div class="lot-photo">${img(ph[0], `${l.title} ${cat?.name || ""} from ReUnion 31 stock`)}<span class="badge">Check the items here →</span></div>` : hasVid ? `<div class="lot-photo lot-novid"><span class="badge">Check the items here →</span></div>` : ""}
+    ${ph.length ? `<div class="lot-photo">${img(ph[0], `${l.title} ${cat?.name || ""} from ReUnion 31 stock`, "", false, [480, 600], "(max-width: 600px) 46vw, (max-width: 1100px) 30vw, 290px")}<span class="badge">Check the items here →</span></div>` : hasVid ? `<div class="lot-photo lot-novid"><span class="badge">Check the items here →</span></div>` : ""}
     <div class="lot-body">
       <p class="lot-cat">${esc(cat?.name || "")}</p>
       <h3>${esc(l.title)}</h3>
@@ -159,14 +173,15 @@ function card(l, i) {
 }
 const listingData = (list) => list.map(l => ({
   title: l.title, cat: catBySlug[l.category]?.name || "", note: l.brand_note || "", styles: l.styles || [],
-  price: l.price_from || "", desc: l.description || "", photos: photosOf(l), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
+  price: l.price_from || "", desc: l.description || "", photos: photosOf(l).map(big), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
 }));
 const dataScript = (list) => `<script>window.LISTINGS=${JSON.stringify(listingData(list)).replace(/</g, "\\u003c")};window.QUOTE=${JSON.stringify({ wa: waDigits, email: S.email })};</script>`;
 const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div class="dlg-inner">
   <button class="dlg-close" type="button" aria-label="Close">×</button>
-  <div class="dlg-media"></div>
-  <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-price dlg-price"></p><p class="lot-note dlg-note"></p><div class="dlg-desc"></div><h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul>
-  <div class="cta-row">${waLink() ? `<a class="btn dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a><a class="btn btn-line" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="pop-up">Get full price list</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div></div>
+  <div class="dlg-media-wrap"><div class="dlg-media"></div><span class="dlg-count" aria-hidden="true"></span></div>
+  <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-price dlg-price"></p><p class="lot-note dlg-note"></p><div class="dlg-desc"></div>
+  <div class="cta-row dlg-cta">${waLink() ? `<a class="btn btn-kraft dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a><a class="btn btn-line" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="pop-up">Get full price list</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div>
+  <h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul><button type="button" class="link dlg-more" hidden></button></div>
 </div></dialog>`;
 
 // ---------- pages ----------
@@ -183,25 +198,24 @@ function catalogueBlock() {
   <div class="lots">${ls.map(l => card(l, LISTINGS.indexOf(l))).join("")}</div>
 </section>`;
   }).join("");
-  const banner = waDigits ? `<div class="wrap"><div class="pl-banner"><div><b>Want every price?</b><span>Get our full wholesale price list (PDF) on WhatsApp in a minute.</span></div><a class="btn pl-btn" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="catalogue banner">${WA_ICON} Get the price list</a></div></div>` : "";
-  return `${banner}<div class="filters-wrap"><div class="wrap filters" role="search">
+  const banner = waDigits ? `<div class="wrap"><div class="pl-banner"><div><b>Want every price?</b><span>Get our full wholesale price list (PDF) on WhatsApp in a minute.</span></div><a class="btn btn-kraft pl-btn" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="catalogue banner">${WA_ICON} Get the price list</a></div></div>` : "";
+  return `${banner}<div class="wrap filters" role="search">
   <label class="search"><span class="sr">Search</span><input id="q" type="search" placeholder="Search brands, styles…" autocomplete="off"></label>
   <label class="select"><span class="sr">Brand</span><select id="brand"><option value="">All brands</option>${CAT_BRANDS.map(b => `<option>${esc(b)}</option>`).join("")}</select></label>
-  <label class="check"><input id="photos-only" type="checkbox"> With photos</label>
-  <div class="chips" role="group" aria-label="Category"><button type="button" class="chip" data-cat="" aria-pressed="true">All</button>${CAT_USED.map(c => `<button type="button" class="chip" data-cat="${esc(c._slug)}" aria-pressed="false">${esc(c.name)}</button>`).join("")}</div>
-</div></div>
+</div>
+<div class="cat-area"><div class="filters-wrap"><div class="wrap"><div class="chips" role="group" aria-label="Category"><button type="button" class="chip" data-cat="" aria-pressed="true">All</button>${CAT_USED.map(c => `<button type="button" class="chip" data-cat="${esc(c._slug)}" aria-pressed="false">${esc(c.name)}</button>`).join("")}</div></div></div>
 <section class="catalogue"><div class="wrap">
   <p id="result-count" class="result-count" aria-live="polite"></p>
   ${sections}
   <p class="empty" hidden>Nothing matches. <button type="button" class="link reset">Clear filters</button></p>
-</div></section>`;
+</div></section></div>`;
 }
 
 // HOME
 {
   const heroMedia = HOME.hero_video
     ? `<video class="hero-media" autoplay muted loop playsinline${HOME.hero_image ? ` poster="${esc(HOME.hero_image)}"` : ""}><source src="${esc(HOME.hero_video)}"></video>`
-    : img(HOME.hero_image, "ReUnion 31 stock", "hero-media", true);
+    : img(HOME.hero_image, "ReUnion 31 stock", "hero-media", true, [800, 1000], "(max-width: 900px) 92vw, 560px");
   pages["index.html"] = layout("index.html", "Home", HOME.hero_text, `
 <section class="hero"><div class="wrap hero-grid">
   <div>
@@ -228,7 +242,7 @@ ${dialog}${dataScript(LISTINGS)}`);
 
 // CATALOGUE
 pages["catalogue.html"] = layout("catalogue.html", "Catalogue", `Wholesale catalogue: ${CAT_USED.length} categories and ${CAT_BRANDS.length} brands of branded secondhand clothing. Minimum order ${S.min_order}.`, `
-${pageHead("Catalogue", "What we have in stock", "Stock changes daily. Prices depend on brand mix, grade and quantity, so message us for current availability.")}
+${pageHead("Catalogue", "What we have in stock", "Stock changes daily. Prices show the lowest rate per piece. Your quote depends on brand mix, grade and quantity.")}
 ${catalogueBlock()}
 ${ctaBand()}
 ${dialog}${dataScript(LISTINGS)}`);
@@ -238,7 +252,7 @@ pages["about.html"] = layout("about.html", "About", ABOUT.intro, `
 ${pageHead("About us", ABOUT.heading, ABOUT.intro)}
 <section class="tight"><div class="wrap about-grid">
   <div class="prose">${paras(ABOUT.body)}</div>
-  ${ABOUT.image ? `<div class="hero-photo-wrap"><div class="photo about-photo">${img(ABOUT.image, "ReUnion 31 stock")}</div></div>` : ""}
+  ${ABOUT.image ? `<div class="hero-photo-wrap"><div class="photo about-photo">${img(ABOUT.image, "ReUnion 31 stock", "", false, [800, 1000], "(max-width: 900px) 92vw, 480px")}</div></div>` : ""}
 </div></section>
 ${(HOME.stats || []).length ? `<section class="stats"><div class="wrap"><div class="stat-grid">${HOME.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>${HOME.stats_note ? `<small>${esc(HOME.stats_note)}</small>` : ""}</div></section>` : ""}
 ${(ABOUT.values || []).length ? `<section class="band"><div class="wrap"><h2>What you can expect</h2><div class="facts">${ABOUT.values.map(f => `<div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div></div></section>` : ""}
@@ -261,7 +275,7 @@ ${ctaBand()}`);
   pages["contact.html"] = layout("contact.html", "Contact", `Request a wholesale quote from ${S.business_name}. Minimum order ${S.min_order}.`, `
 ${pageHead("Contact", "Request a quote", "Tell us what your store needs. We reply with stock photos and a price, usually within a day.")}
 <section class="tight"><div class="wrap contact-grid">
-  <form class="quote-form" action="https://formsubmit.co/${esc(S.email)}" method="POST">
+  <form class="quote-form" id="quote-form" action="https://formsubmit.co/${esc(S.email)}" method="POST">
     <input type="hidden" name="_subject" value="New wholesale enquiry from the website">
     <input type="hidden" name="_template" value="table">
     <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">

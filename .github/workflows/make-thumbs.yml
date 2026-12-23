@@ -1,0 +1,39 @@
+name: Make small photo copies
+
+# Runs when photos are added (for example from /admin) and saves small WebP
+# copies next to them, so catalogue pages stay fast. The site falls back to the
+# full-size photo until the copies exist.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "public/images/uploads/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: make-thumbs
+  cancel-in-progress: false
+
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - run: python scripts/make-thumbs.py
+      - name: Save to the repo
+        run: |
+          git config user.name "ReUnion 31 photo bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/images/thumbs
+          if git diff --cached --quiet; then echo "No new photos"; exit 0; fi
+          git commit -m "Make small photo copies"
+          git pull --rebase origin main
+          git push origin main

@@ -5,11 +5,28 @@
 
   // mobile menu
   const btn = $(".menu-btn"), nav = $("#mobile-nav");
-  if (btn && nav) btn.addEventListener("click", () => {
-    const open = btn.getAttribute("aria-expanded") === "true";
-    btn.setAttribute("aria-expanded", String(!open));
-    btn.setAttribute("aria-label", open ? "Open menu" : "Close menu");
-    nav.hidden = open;
+  if (btn && nav) {
+    const setMenu = (open) => {
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      nav.hidden = !open;
+    };
+    btn.addEventListener("click", () => setMenu(btn.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !nav.hidden) { setMenu(false); btn.focus(); } });
+    document.addEventListener("click", (e) => { if (!nav.hidden && !e.target.closest(".site-header")) setMenu(false); });
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  }
+
+  // hide the floating WhatsApp button while the catalogue is on screen (each card has its own Order now)
+  const fab = $(".float-wa"), area = $(".cat-area");
+  if (fab && area && "IntersectionObserver" in window) {
+    new IntersectionObserver(([en]) => fab.classList.toggle("is-hidden", en.isIntersecting)).observe(area);
+  }
+
+  // category buttons: show a fade at the edge while more can be scrolled into view
+  $$(".chips").forEach(ch => {
+    const upd = () => ch.classList.toggle("more-right", ch.scrollWidth - ch.clientWidth - ch.scrollLeft > 4);
+    ch.addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
   });
 
   // listing dialog
@@ -23,13 +40,21 @@
       $(".dlg-note", dlg).textContent = l.note;
       const pr = $(".dlg-price", dlg); if (pr) { pr.innerHTML = l.price ? `From <b>£${esc(l.price)}</b>/pc · exclusive of shipping` : ""; pr.hidden = !l.price; }
       $(".dlg-desc", dlg).innerHTML = l.desc ? l.desc.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("") : "";
-      $(".dlg-styles", dlg).innerHTML = l.styles.map(s => `<li>${esc(s)}</li>`).join("");
+      const SHOW = 8, st = $(".dlg-styles", dlg), more = $(".dlg-more", dlg);
+      st.innerHTML = l.styles.map((s, k) => `<li${k >= SHOW ? " hidden" : ""}>${esc(s)}</li>`).join("");
       $(".dlg-sub", dlg).hidden = !l.styles.length;
+      if (more) { more.hidden = l.styles.length <= SHOW; more.textContent = `Show all ${l.styles.length} styles`; }
       const media = l.photos.map((p, k) => `<img src="${esc(p)}" alt="${esc(l.title)} photo ${k + 1}" loading="lazy">`);
       const vids = (l.videos || []).map(v => `<video controls playsinline preload="metadata"><source src="${esc(v)}" type="video/mp4"></video>`);
       media.splice(Math.min(1, media.length), 0, ...vids);
       if (l.embed) media.push(l.embed);
-      $(".dlg-media", dlg).innerHTML = media.join("");
+      const box = $(".dlg-media", dlg), cnt = $(".dlg-count", dlg);
+      box.innerHTML = media.join(""); box.scrollTo(0, 0);
+      if (cnt) {
+        const n = box.children.length;
+        const upd = () => { const k = Math.round(box.scrollLeft / Math.max(1, box.children[0]?.offsetWidth || 1)) + 1; cnt.textContent = `${Math.min(k, n)} / ${n}`; };
+        cnt.hidden = n < 2; box.onscroll = upd; upd();
+      }
       const msg = `Hi ReUnion 31, I'd like a quote for ${l.title} – ${l.cat}.`;
       const dq = $(".dlg-quote", dlg); if (dq) dq.href = `/contact.html?listing=${encodeURIComponent(l.title + " – " + l.cat)}`;
       const wa = $(".dlg-wa", dlg);
@@ -42,6 +67,7 @@
       if (b) open(+b.closest(".lot").dataset.i);
     });
     $(".dlg-close", dlg).addEventListener("click", () => dlg.close());
+    $(".dlg-more", dlg)?.addEventListener("click", (e) => { $$(".dlg-styles li", dlg).forEach(li => li.hidden = false); e.target.hidden = true; });
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", () => { $$("video", dlg).forEach(v => v.pause()); $(".dlg-media", dlg).innerHTML = ""; });
   }
@@ -49,7 +75,7 @@
   // catalogue filters
   const q = $("#q");
   if (q) {
-    const brand = $("#brand"), photosOnly = $("#photos-only"), chips = $$(".filters .chip");
+    const brand = $("#brand"), chips = $$(".cat-area .chip");
     const lots = $$(".catalogue .lot"), secs = $$(".cat-sec"), count = $("#result-count"), empty = $(".catalogue .empty");
     const params = new URLSearchParams(location.search);
     let cat = params.get("cat") || "";
@@ -60,10 +86,10 @@
     }
     if (params.get("q")) q.value = params.get("q");
     const apply = (push) => {
-      const term = q.value.trim().toLowerCase(), b = brand.value, po = photosOnly.checked;
+      const term = q.value.trim().toLowerCase(), b = brand.value;
       let n = 0;
       lots.forEach(el => {
-        const ok = (!cat || el.dataset.cat === cat) && (!b || el.dataset.brand === b) && (!po || el.classList.contains("has-photo")) && (!term || el.dataset.search.includes(term));
+        const ok = (!cat || el.dataset.cat === cat) && (!b || el.dataset.brand === b) && (!term || el.dataset.search.includes(term));
         el.hidden = !ok; if (ok) n++;
       });
       secs.forEach(s => s.hidden = !$$(".lot:not([hidden])", s).length);
@@ -80,8 +106,7 @@
     chips.forEach(c => c.addEventListener("click", () => { cat = c.dataset.cat; apply(true); c.scrollIntoView({ block: "nearest", inline: "nearest" }); }));
     q.addEventListener("input", () => apply(true));
     brand.addEventListener("change", () => apply(true));
-    photosOnly.addEventListener("change", () => apply(true));
-    $(".reset")?.addEventListener("click", () => { cat = ""; q.value = ""; brand.value = ""; photosOnly.checked = false; apply(true); });
+    $(".reset")?.addEventListener("click", () => { cat = ""; q.value = ""; brand.value = ""; apply(true); });
     apply(false);
   }
 

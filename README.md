@@ -56,3 +56,9 @@ Photos are automatically resized and converted to WebP when you upload them, so 
 ## Limits to know
 - Cloudflare's free plan allows 500 builds a month, and each *Save* is one build, so it's best to finish editing a listing before saving. Bandwidth is unlimited.
 - Keep video files small. Big files slow down the repo; links to YouTube or Instagram have no size limit.
+
+## Photo sizes
+
+The site shows small WebP copies of photos (480px and 960px wide) from `public/images/thumbs/`.
+They are made by `scripts/make-thumbs.py`. A GitHub Action (`make-thumbs.yml`) runs it whenever new
+photos are uploaded, so you don't need to do anything. Until the copies exist, the full-size photo is used.
