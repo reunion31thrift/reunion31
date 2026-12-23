@@ -220,7 +220,7 @@ function catalogueBlock() {
   pages["index.html"] = layout("index.html", "Home", HOME.hero_text, `
 <section class="hero"><div class="wrap hero-grid">
   <div>
-    <p class="eyebrow">Wholesale · ${esc(S.ships_from)} → ${esc(S.ships_to)}</p>
+    <p class="eyebrow">Wholesale · ${esc(S.ships_from)} <span class="arr">→</span> ${esc(S.ships_to)}</p>
     <h1>${esc(HOME.hero_heading)}</h1>
     <p class="lede">${esc(HOME.hero_text)}</p>
     <div class="cta-row">${waLink() ? `<a class="btn btn-kraft" href="${esc(waLink("Hi ReUnion 31, I'd like a wholesale quote."))}" target="_blank" rel="noopener">${WA_ICON} Get a quote on WhatsApp</a>` : `<a class="btn btn-kraft" href="/contact.html">Request a quote</a>`}<a class="btn btn-line" href="#catalogue">Browse the catalogue</a></div>
