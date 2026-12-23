@@ -173,15 +173,16 @@ function card(l, i) {
 }
 const listingData = (list) => list.map(l => ({
   title: l.title, cat: catBySlug[l.category]?.name || "", note: l.brand_note || "", styles: l.styles || [],
-  price: l.price_from || "", desc: l.description || "", photos: photosOf(l).map(big), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
+  price: l.price_from || "", desc: l.description || "", photos: photosOf(l).map(big), thumbs: photosOf(l).map(p => thumb(p, 480) || p), videos: videosOf(l), embed: l.video_url ? embed(l.video_url) : ""
 }));
 const dataScript = (list) => `<script>window.LISTINGS=${JSON.stringify(listingData(list)).replace(/</g, "\\u003c")};window.QUOTE=${JSON.stringify({ wa: waDigits, email: S.email })};</script>`;
 const dialog = `<dialog class="lot-dialog" aria-labelledby="dlg-title"><div class="dlg-inner">
   <button class="dlg-close" type="button" aria-label="Close">×</button>
-  <div class="dlg-media-wrap"><div class="dlg-media"></div><span class="dlg-count" aria-hidden="true"></span></div>
+  <div class="dlg-media-wrap"><div class="dlg-stage"><div class="dlg-media" tabindex="0" aria-label="Photos and videos"></div><button class="dlg-nav dlg-prev" type="button" aria-label="Previous photo">‹</button><button class="dlg-nav dlg-next" type="button" aria-label="Next photo">›</button><span class="dlg-count" aria-hidden="true"></span></div><div class="dlg-thumbs" role="group" aria-label="Choose a photo or video"></div></div>
   <div class="dlg-body"><p class="lot-cat dlg-cat"></p><h2 id="dlg-title"></h2><p class="lot-price dlg-price"></p><p class="lot-note dlg-note"></p><div class="dlg-desc"></div>
   <div class="cta-row dlg-cta">${waLink() ? `<a class="btn btn-kraft dlg-wa" target="_blank" rel="noopener" data-umami-event="WhatsApp from pop-up">${WA_ICON} WhatsApp for a quote</a><a class="btn btn-line" href="${esc(PRICE_LIST_WA)}" target="_blank" rel="noopener" data-umami-event="Price list request" data-umami-event-from="pop-up">Get full price list</a>` : `<a class="btn btn-kraft dlg-quote" href="/contact.html">Request a quote</a>`}</div>
-  <h3 class="dlg-sub">Styles in this listing</h3><ul class="styles dlg-styles"></ul><button type="button" class="link dlg-more" hidden></button></div>
+  <dl class="dlg-facts">${[["Min. order", S.min_order], ["Dispatch", S.dispatch_time], ["Ships from", S.ships_from], ["Ships to", S.ships_to]].filter(r => r[1]).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}<p>We send real photos or a video of your exact bundle with every quote.</p></dl>
+</div>
 </div></dialog>`;
 
 // ---------- pages ----------

@@ -40,21 +40,27 @@
       $(".dlg-note", dlg).textContent = l.note;
       const pr = $(".dlg-price", dlg); if (pr) { pr.innerHTML = l.price ? `From <b>£${esc(l.price)}</b>/pc · exclusive of shipping` : ""; pr.hidden = !l.price; }
       $(".dlg-desc", dlg).innerHTML = l.desc ? l.desc.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("") : "";
-      const SHOW = 8, st = $(".dlg-styles", dlg), more = $(".dlg-more", dlg);
-      st.innerHTML = l.styles.map((s, k) => `<li${k >= SHOW ? " hidden" : ""}>${esc(s)}</li>`).join("");
-      $(".dlg-sub", dlg).hidden = !l.styles.length;
-      if (more) { more.hidden = l.styles.length <= SHOW; more.textContent = `Show all ${l.styles.length} styles`; }
-      const media = l.photos.map((p, k) => `<img src="${esc(p)}" alt="${esc(l.title)} photo ${k + 1}" loading="lazy">`);
-      const vids = (l.videos || []).map(v => `<video controls playsinline preload="metadata"><source src="${esc(v)}" type="video/mp4"></video>`);
-      media.splice(Math.min(1, media.length), 0, ...vids);
-      if (l.embed) media.push(l.embed);
-      const box = $(".dlg-media", dlg), cnt = $(".dlg-count", dlg);
-      box.innerHTML = media.join(""); box.scrollTo(0, 0);
-      if (cnt) {
-        const n = box.children.length;
-        const upd = () => { const k = Math.round(box.scrollLeft / Math.max(1, box.children[0]?.offsetWidth || 1)) + 1; cnt.textContent = `${Math.min(k, n)} / ${n}`; };
-        cnt.hidden = n < 2; box.onscroll = upd; upd();
-      }
+      // gallery: one big item at a time, thumbnails underneath; videos come right after the first photo
+      const items = l.photos.map((p, k) => ({ html: `<img src="${esc(p)}" alt="${esc(l.title)} photo ${k + 1}"${k ? ' loading="lazy"' : ""}>`, th: `<img src="${esc(l.thumbs?.[k] || p)}" alt="" loading="lazy">`, label: `Photo ${k + 1}` }));
+      const vids = (l.videos || []).map((v, k) => ({ html: `<video controls playsinline preload="metadata"><source src="${esc(v)}#t=0.1" type="video/mp4"></video>`, th: `<video muted playsinline preload="metadata" tabindex="-1"><source src="${esc(v)}#t=0.1" type="video/mp4"></video><span class="play" aria-hidden="true">▶</span>`, label: `Video ${k + 1}` }));
+      items.splice(Math.min(1, items.length), 0, ...vids);
+      if (l.embed) items.push({ html: l.embed, th: `<span class="play" aria-hidden="true">▶</span>`, label: "Video" });
+      const box = $(".dlg-media", dlg), cnt = $(".dlg-count", dlg), thumbs = $(".dlg-thumbs", dlg);
+      box.innerHTML = items.map(it => `<div class="dlg-slide">${it.html}</div>`).join("");
+      thumbs.innerHTML = items.length > 1 ? items.map((it, k) => `<button type="button" class="dlg-th${it.label.startsWith("Video") ? " is-video" : ""}" data-k="${k}" aria-label="${it.label}">${it.th}</button>`).join("") : "";
+      $$(".dlg-nav", dlg).forEach(b => b.hidden = items.length < 2);
+      cnt.hidden = items.length < 2;
+      let cur = -1;
+      const setCur = (k) => {
+        if (k === cur) return; cur = k;
+        cnt.textContent = `${k + 1} / ${items.length}`;
+        $$(".dlg-th", thumbs).forEach((t, i) => { t.setAttribute("aria-current", String(i === k)); if (i === k) t.scrollIntoView({ block: "nearest", inline: "nearest" }); });
+        $$(".dlg-slide video", box).forEach((v, i) => { if (!v.closest(".dlg-slide").isSameNode(box.children[k])) v.pause(); });
+        $(".dlg-prev", dlg).disabled = k === 0; $(".dlg-next", dlg).disabled = k === items.length - 1;
+      };
+      dlg._go = (k) => { k = Math.max(0, Math.min(items.length - 1, k)); box.scrollTo({ left: k * box.clientWidth, behavior: "smooth" }); setCur(k); };
+      box.onscroll = () => setCur(Math.round(box.scrollLeft / Math.max(1, box.clientWidth)));
+      box.scrollTo(0, 0); setCur(0);
       const msg = `Hi ReUnion 31, I'd like a quote for ${l.title} – ${l.cat}.`;
       const dq = $(".dlg-quote", dlg); if (dq) dq.href = `/contact.html?listing=${encodeURIComponent(l.title + " – " + l.cat)}`;
       const wa = $(".dlg-wa", dlg);
@@ -67,9 +73,12 @@
       if (b) open(+b.closest(".lot").dataset.i);
     });
     $(".dlg-close", dlg).addEventListener("click", () => dlg.close());
-    $(".dlg-more", dlg)?.addEventListener("click", (e) => { $$(".dlg-styles li", dlg).forEach(li => li.hidden = false); e.target.hidden = true; });
+    $(".dlg-thumbs", dlg).addEventListener("click", (e) => { const t = e.target.closest(".dlg-th"); if (t) dlg._go(+t.dataset.k); });
+    $(".dlg-prev", dlg).addEventListener("click", () => dlg._go(Math.round($(".dlg-media", dlg).scrollLeft / $(".dlg-media", dlg).clientWidth) - 1));
+    $(".dlg-next", dlg).addEventListener("click", () => dlg._go(Math.round($(".dlg-media", dlg).scrollLeft / $(".dlg-media", dlg).clientWidth) + 1));
+    $(".dlg-media", dlg).addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); $(".dlg-next", dlg).click(); } if (e.key === "ArrowLeft") { e.preventDefault(); $(".dlg-prev", dlg).click(); } });
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener("close", () => { $$("video", dlg).forEach(v => v.pause()); $(".dlg-media", dlg).innerHTML = ""; });
+    dlg.addEventListener("close", () => { $$("video", dlg).forEach(v => v.pause()); $(".dlg-media", dlg).innerHTML = ""; $(".dlg-thumbs", dlg).innerHTML = ""; });
   }
 
   // catalogue filters
